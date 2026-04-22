@@ -421,42 +421,36 @@ void sender_machine_update_state(struct sender_machine *sender_machine,
 			break;
 		}
 		case E1_SEND_FILE_DATA: {
-			if (sender_machine->is_suspended ||
-			    sender_machine->is_frozen)
-				break;
-
-			if (!sender_machine->core->transport
-				 ->transport_is_ready(
-				     sender_machine->core->transport
-					 ->transport_data)) {
-				break;
-			}
-
-			if (transaction_is_file_send_complete(
-				&sender_machine->transaction)) {
-				if (!sender_machine_send_eof(sender_machine)) {
+			while (!sender_machine->is_suspended &&
+			       !sender_machine->is_frozen &&
+			       sender_machine->core->transport
+				   ->transport_is_ready(
+				       sender_machine->core->transport
+					   ->transport_data)) {
+				if (transaction_is_file_send_complete(
+					&sender_machine->transaction)) {
+					if (!sender_machine_send_eof(
+						sender_machine)) {
+						sender_machine_close(
+						    sender_machine);
+						return;
+					}
+					cfdp_core_eof_sent_indication(
+					    sender_machine->core,
+					    sender_machine->transaction_id);
+					cfdp_core_finished_indication(
+					    sender_machine->core,
+					    sender_machine->transaction_id);
 					sender_machine_close(sender_machine);
 					return;
 				}
-				cfdp_core_eof_sent_indication(
-				    sender_machine->core,
-				    sender_machine->transaction_id);
-				cfdp_core_finished_indication(
-				    sender_machine->core,
-				    sender_machine->transaction_id);
-				sender_machine_close(sender_machine);
-				return;
-			} else {
+
 				if (!sender_machine_send_file_data(
 					sender_machine)) {
 					sender_machine_close(sender_machine);
 					return;
 				}
 			}
-
-			cfdp_core_issue_request(sender_machine->core,
-						sender_machine->transaction_id,
-						E1_SEND_FILE_DATA);
 
 			break;
 		}
