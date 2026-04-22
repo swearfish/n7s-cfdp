@@ -275,9 +275,9 @@ static bool sender_machine_send_file_data(struct sender_machine *sender_machine)
 		return false;
 	}
 	file_data_pdu.file_data.nCount = length;
-	strncpy((char *)file_data_pdu.file_data.arr,
-		(const char *)sender_machine->core->file_segment_data_buffer,
-		length);
+	memcpy((char *)file_data_pdu.file_data.arr,
+	       (const char *)sender_machine->core->file_segment_data_buffer,
+	       length);
 
 	pdu.pdu_header = header;
 	pdu.payload.kind = PayloadData_file_data_PRESENT;
