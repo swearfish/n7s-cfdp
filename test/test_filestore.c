@@ -37,13 +37,20 @@ bool test_filestore_read_file(void *user_data, const char *filepath, uint32_t of
 bool test_filestore_write_to_file(void *user_data, const char *filepath, uint32_t offset,
 				  const uint8_t *data, const uint32_t length)
 {
-	FILE *file = fopen(filepath, "a");
+	FILE *file = fopen(filepath, "r+b");
+	if (file == NULL) {
+		file = fopen(filepath, "w+b");
+	}
 	if (file == NULL) {
 		printf("Error: Could not open file %s\n", filepath);
 		return false;
 	}
 
-	fseek(file, offset, SEEK_SET);
+	if (fseek(file, offset, SEEK_SET) != 0) {
+		printf("Error: seek failed\n");
+		fclose(file);
+		return false;
+	}
 	if (fwrite(data, sizeof(byte), length, file) != length) {
 		printf("Error: Bad write\n");
 		fclose(file);
