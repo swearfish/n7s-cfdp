@@ -32,6 +32,8 @@ static uint32_t calucate_data_checksum(const uint8_t *data, uint32_t length,
 	return checksum;
 }
 
+#define CHECKSUM_CHUNK_SIZE 4096
+
 static uint32_t calucate_file_checksum(struct filestore_cfg *filestore,
 				       const char *filepath,
 				       enum ChecksumType checksum_type)
@@ -40,29 +42,45 @@ static uint32_t calucate_file_checksum(struct filestore_cfg *filestore,
 		return 0;
 	}
 
-	uint32_t file_size = filestore->filestore_get_file_size(
+	uint64_t file_size = filestore->filestore_get_file_size(
 	    filestore->filestore_data, filepath);
 
-	uint32_t offset = 0;
+	uint64_t offset = 0;
 	uint32_t checksum = 0;
-	char buffer[4];
+	uint8_t buffer[CHECKSUM_CHUNK_SIZE];
 
 	while (offset < file_size) {
-		size_t bytes_to_read = 4;
-		if (offset > file_size - 4) {
-			bytes_to_read = file_size % 4;
+		uint64_t remaining = file_size - offset;
+		uint32_t to_read = remaining > CHECKSUM_CHUNK_SIZE
+				       ? CHECKSUM_CHUNK_SIZE
+				       : (uint32_t)remaining;
+
+		if (!filestore->filestore_read(filestore->filestore_data,
+					       filepath, (uint32_t)offset,
+					       (char *)buffer, to_read)) {
+			return 0;
 		}
 
-		filestore->filestore_read(filestore->filestore_data, filepath,
-					  offset, buffer, bytes_to_read);
-		offset += bytes_to_read;
-		uint32_t value = 0;
-
-		for (size_t i = 0; i < bytes_to_read; ++i) {
-			value |= (uint32_t)buffer[i] << ((3 - i) * 8);
+		uint32_t i = 0;
+		while (i + 4 <= to_read) {
+			checksum += ((uint32_t)buffer[i] << 24) |
+				    ((uint32_t)buffer[i + 1] << 16) |
+				    ((uint32_t)buffer[i + 2] << 8) |
+				    (uint32_t)buffer[i + 3];
+			i += 4;
 		}
 
-		checksum += value;
+		if (i < to_read) {
+			uint32_t tail = 0;
+			for (uint32_t j = 0; i + j < to_read; ++j) {
+				tail |= (uint32_t)buffer[i + j]
+					<< ((3 - j) * 8);
+			}
+			checksum += tail;
+			i = to_read;
+		}
+
+		offset += i;
 	}
 
 	return checksum;
