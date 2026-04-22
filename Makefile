@@ -17,6 +17,7 @@ SEND_MEDIUM_FILE_TEST_SOURCES := $(wildcard test/test_send_medium_file/*.c)
 RECEIVE_MEDIUM_FILE_TEST_SOURCES := $(wildcard test/test_receive_medium_file/*.c)
 SEND_BIG_FILE_TEST_SOURCES := $(wildcard test/test_send_big_file/*.c)
 SEND_VERY_BIG_FILE_TEST_SOURCES := $(wildcard test/test_send_very_big_file/*.c)
+SEND_XXL_FILE_TEST_SOURCES := $(wildcard test/test_send_xxl_file/*.c)
 RECEIVE_BIG_FILE_TEST_SOURCES := $(wildcard test/test_receive_big_file/*.c)
 SEND_BIG_FILE_TEST_WITH_TRANSPORT_NOT_READY_SOURCES := $(wildcard test/test_send_file_with_transport_not_ready/*.c)
 SEND_FILE_LISTING_REQUEST_TEST_SOURCES := $(wildcard test/test_send_file_listing_request/*.c)
@@ -33,6 +34,7 @@ CFDP_PYTHON_BIG_SENDER := test/test_receive_big_file/python_cfdp_sender.py
 CFDP_PYTHON_MEDIUM_RECEIVER := test/test_send_medium_file/python_cfdp_receiver.py
 CFDP_PYTHON_BIG_RECEIVER := test/test_send_big_file/python_cfdp_receiver.py
 CFDP_PYTHON_VERY_BIG_RECEIVER := test/test_send_very_big_file/python_cfdp_receiver.py
+CFDP_PYTHON_XXL_RECEIVER := test/test_send_xxl_file/python_cfdp_receiver.py
 CFDP_PYTHON_BIG_TRANSPORT_IS_READY_RECEIVER := test/test_send_file_with_transport_not_ready/python_cfdp_receiver.py
 CFDP_PYTHON_LISTING_RECEIVER := test/test_send_file_listing_request/python_cfdp_receiver.py
 CFDP_PYTHON_LISTING_SENDER := test/test_receive_file_listing_request/python_cfdp_sender.py
@@ -61,6 +63,7 @@ clean:
 	rm -rf test/test_receive_medium_file/target/*
 	rm -rf test/test_receive_big_file/target/*
 	rm -rf test/test_send_very_big_file/target/*
+	rm -rf test/test_send_xxl_file/target/*
 	rm -rf test/test_send_file_with_transport_not_ready/target/*
 	rm -rf test/test_send_file_listing_request/target/*
 	rm -rf test/test_receive_file_listing_request/target/*
@@ -176,6 +179,18 @@ test-send-very-big-file:
 	sleep 1
 	kill `cat $(CFDP_PYTHON_RECEIVER_PID)` && rm -f $(CFDP_PYTHON_RECEIVER_PID)
 
+test-send-xxl-file:
+	mkdir -p build
+	mkdir -p test/test_send_xxl_file/target
+	-pkill python3
+	$(GCC_TEST_COMMAND) -o build/send_xxl_file_cfdp_test $(filter-out src/main.c, $(SOURCES)) $(SEND_XXL_FILE_TEST_SOURCES) $(DATAVIEW_SOURCES) $(TEST_SOURCE)
+	chmod +x $(CFDP_PYTHON_XXL_RECEIVER)
+	python3 $(CFDP_PYTHON_XXL_RECEIVER) & echo $$! > $(CFDP_PYTHON_RECEIVER_PID)
+	sleep 1
+	./build/send_xxl_file_cfdp_test
+	sleep 1
+	kill `cat $(CFDP_PYTHON_RECEIVER_PID)` && rm -f $(CFDP_PYTHON_RECEIVER_PID)
+
 test-send-file-with-transport-not-ready:
 	mkdir -p build
 	mkdir -p test/test_send_file_with_transport_not_ready/target
@@ -210,4 +225,4 @@ test-receive-file-listing-request:
 	python3 $(CFDP_PYTHON_LISTING_SENDER)
 	sleep 1
 
-test: clean test-send-small-file test-receive-small-file test-send-many-small-files test-receive-many-small-files test-send-medium-file test-receive-medium-file test-send-big-file test-receive-big-file test-send-file-with-transport-not-ready test-send-file-listing-request test-receive-file-listing-request test-send-very-big-file
+test: clean test-send-small-file test-receive-small-file test-send-many-small-files test-receive-many-small-files test-send-medium-file test-receive-medium-file test-send-big-file test-receive-big-file test-send-file-with-transport-not-ready test-send-file-listing-request test-receive-file-listing-request test-send-very-big-file test-send-xxl-file

@@ -12,7 +12,9 @@ test/test_send_file_with_transport_not_ready/target/*
 test/test_receive_file_listing_request/target/*
 test/test_send_file_listing_request/target/*
 test/test_send_very_big_file/target/*
+test/test_send_xxl_file/target/*
 test/files/very_big
+test/files/xxl
 
 *.pid
 *.listing
