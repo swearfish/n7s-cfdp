@@ -207,11 +207,17 @@ static bool sender_machine_send_metadata(struct sender_machine *sender_machine)
 	cfdpPDUHeader header = create_pdu_header(sender_machine);
 	cfdpMetadataPDU metadata_pdu;
 
+	uint64_t source_file_size =
+	    transaction_get_file_size(&sender_machine->transaction);
+	if (source_file_size > CFDP_FILE_SIZE_MAX) {
+		cfdp_core_issue_error(sender_machine->core, FILESTORE_ERROR, 0);
+		return false;
+	}
+
 	metadata_pdu.closure_requested = ClosureRequested_requested;
 	metadata_pdu.checksum_type =
 	    (cfdpChecksumType)sender_machine->core->checksum_type;
-	metadata_pdu.file_size =
-	    transaction_get_file_size(&sender_machine->transaction);
+	metadata_pdu.file_size = source_file_size;
 
 	strncpy((char *)metadata_pdu.source_file_name.arr,
 		sender_machine->transaction.source_filename,

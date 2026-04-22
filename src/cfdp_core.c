@@ -697,7 +697,7 @@ static void handle_pdu_to_new_receiver_machine(
 		    [pdu->payload.u.file_directive.file_directive_pdu.u
 			 .metadata_pdu.destination_file_name.nCount] = '\0';
 
-		transaction.file_size =
+		transaction.file_size = (cfdp_file_size_t)
 		    pdu->payload.u.file_directive.file_directive_pdu.u
 			.metadata_pdu.file_size;
 		transaction.file_position = 0;
