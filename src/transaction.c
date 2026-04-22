@@ -133,7 +133,7 @@ bool transaction_is_file_send_complete(struct transaction *transaction)
 	return transaction->file_position >= transaction->file_size;
 }
 
-uint32_t transaction_get_file_size(struct transaction *transaction)
+uint64_t transaction_get_file_size(struct transaction *transaction)
 {
 	if (transaction->source_filename[0] == '\0') {
 		return 0;
@@ -145,12 +145,15 @@ uint32_t transaction_get_file_size(struct transaction *transaction)
 		return transaction->virtual_source_file_size;
 	}
 
-	transaction->file_size =
-	    transaction->filestore->filestore_get_file_size(
-		transaction->filestore->filestore_data,
-		transaction->source_filename);
+	uint64_t actual = transaction->filestore->filestore_get_file_size(
+	    transaction->filestore->filestore_data,
+	    transaction->source_filename);
 
-	return transaction->file_size;
+	if (actual <= CFDP_FILE_SIZE_MAX) {
+		transaction->file_size = (cfdp_file_size_t)actual;
+	}
+
+	return actual;
 }
 
 uint32_t transaction_get_file_checksum(struct transaction *transaction)
@@ -179,10 +182,11 @@ bool transaction_get_file_segment(struct transaction *transaction,
 		return false;
 	}
 
-	*out_length = transaction->file_size - transaction->file_position >
-			      FILE_SEGMENT_BUFFER_SIZE
+	cfdp_file_size_t remaining =
+	    transaction->file_size - transaction->file_position;
+	*out_length = remaining > FILE_SEGMENT_BUFFER_SIZE
 			  ? FILE_SEGMENT_BUFFER_SIZE
-			  : transaction->file_size - transaction->file_position;
+			  : (uint32_t)remaining;
 
 	if (strcmp(VIRTUAL_LISTING_FILENAME, transaction->source_filename) ==
 	    0) {
@@ -196,8 +200,8 @@ bool transaction_get_file_segment(struct transaction *transaction,
 
 	if (!transaction->filestore->filestore_read(
 		transaction->filestore->filestore_data,
-		transaction->source_filename, transaction->file_position,
-		out_data, *out_length)) {
+		transaction->source_filename,
+		(uint32_t)transaction->file_position, out_data, *out_length)) {
 		cfdp_core_issue_error(transaction->core, FILESTORE_ERROR, 0);
 
 		return false;
