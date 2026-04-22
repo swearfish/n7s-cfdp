@@ -4,7 +4,7 @@ ASN_FILES := $(wildcard dataview/*.asn)
 ACN_FILES := $(wildcard dataview/*.acn)
 ASN1_POLICY_FLAGS ?= -typePrefix cfdp -renamePolicy 3 -equal -fp AUTO -c -ig -uPER -ACN
 
-GCC_COMMAND := gcc -Wall -O2 -Isrc -Idataview
+GCC_COMMAND := gcc -Wall -c -O2 -Isrc -Idataview
 GCC_TEST_COMMAND := gcc -Wall -O2 -g -pthread -Isrc -Idataview -Itest
 
 SOURCES := $(wildcard src/*.c)
@@ -40,7 +40,9 @@ CFDP_PID := script.pid
 all:
 	echo "Build run"
 	mkdir -p build
-	$(GCC_COMMAND) -o build/main $(SOURCES) $(DATAVIEW_SOURCES)
+	$(GCC_COMMAND) $(SOURCES) $(DATAVIEW_SOURCES)
+	mv *.o build/
+	cd build ; ar rcs libcfdp.a *.o
 
 build-asn:
 	rm -rf dataview/*.h
