@@ -10,6 +10,7 @@ GCC_TEST_COMMAND := gcc -Wall -O2 -g -pthread -Isrc -Idataview -Itest
 SOURCES := $(wildcard src/*.c)
 DATAVIEW_SOURCES := $(wildcard dataview/*.c)
 SEND_SMALL_FILE_TEST_SOURCES := $(wildcard test/test_send_small_file/*.c)
+FILESTORE_OUT_OF_ORDER_WRITE_TEST_SOURCES := $(wildcard test/test_filestore_out_of_order_write/*.c)
 RECEIVE_SMALL_FILE_TEST_SOURCES := $(wildcard test/test_receive_small_file/*.c)
 SEND_MANY_SMALL_FILES_TEST_SOURCES := $(wildcard test/test_send_many_small_files/*.c)
 RECEIVE_MANY_SMALL_FILES_TEST_SOURCES := $(wildcard test/test_receive_many_small_files/*.c)
@@ -62,6 +63,12 @@ clean:
 	rm -f test/files/.listing
 	rm -f test/files/listing_result.txt
 	rm -f .listing
+	rm -rf test/files/generated
+
+test-filestore-out-of-order-write:
+	mkdir -p build
+	$(GCC_TEST_COMMAND) -o build/filestore_out_of_order_write_test $(FILESTORE_OUT_OF_ORDER_WRITE_TEST_SOURCES) test/test_filestore.c
+	./build/filestore_out_of_order_write_test
 
 test-send-small-file:
 	mkdir -p build
