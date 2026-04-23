@@ -10,6 +10,7 @@ GCC_TEST_COMMAND := gcc -Wall -O2 -g -pthread -Isrc -Idataview -Itest
 SOURCES := $(wildcard src/*.c)
 DATAVIEW_SOURCES := $(wildcard dataview/*.c)
 SEND_SMALL_FILE_TEST_SOURCES := $(wildcard test/test_send_small_file/*.c)
+CHECKSUM_NON_ALIGNED_TEST_SOURCES := $(wildcard test/test_checksum_non_aligned/*.c)
 RECEIVE_SMALL_FILE_TEST_SOURCES := $(wildcard test/test_receive_small_file/*.c)
 SEND_MANY_SMALL_FILES_TEST_SOURCES := $(wildcard test/test_send_many_small_files/*.c)
 RECEIVE_MANY_SMALL_FILES_TEST_SOURCES := $(wildcard test/test_receive_many_small_files/*.c)
@@ -23,6 +24,7 @@ RECEIVE_FILE_LISTING_REQUEST_SOURCES := $(wildcard test/test_receive_file_listin
 TEST_SOURCE := test/test_filestore.c test/test_transport.c
 
 CFDP_PYTHON_RECEIVER := test/test_send_small_file/python_cfdp_receiver.py
+CFDP_PYTHON_CHECKSUM_NON_ALIGNED_RECEIVER := test/test_checksum_non_aligned/python_cfdp_receiver.py
 CFDP_PYTHON_RECEIVER_PID := script.pid
 CFDP_PYTHON_MANY_FILES_RECEIVER := test/test_send_many_small_files/python_cfdp_receiver.py
 CFDP_PYTHON_SENDER := test/test_receive_small_file/python_cfdp_sender.py
@@ -50,6 +52,8 @@ build-asn:
 clean:
 	rm -rf build/*
 	rm -rf test/test_send_small_file/target/*
+	rm -rf test/test_checksum_non_aligned/target/*
+	rm -rf test/files/generated
 	rm -rf test/test_receive_small_file/target/*
 	rm -rf test/test_send_many_small_files/target/*
 	rm -rf test/test_receive_many_small_files/target/*
@@ -62,6 +66,18 @@ clean:
 	rm -f test/files/.listing
 	rm -f test/files/listing_result.txt
 	rm -f .listing
+
+test-checksum-non-aligned:
+	mkdir -p build
+	mkdir -p test/test_checksum_non_aligned/target
+	-pkill python3
+	$(GCC_TEST_COMMAND) -o build/checksum_non_aligned_test $(filter-out src/main.c, $(SOURCES)) $(CHECKSUM_NON_ALIGNED_TEST_SOURCES) $(DATAVIEW_SOURCES) $(TEST_SOURCE)
+	chmod +x $(CFDP_PYTHON_CHECKSUM_NON_ALIGNED_RECEIVER)
+	python3 $(CFDP_PYTHON_CHECKSUM_NON_ALIGNED_RECEIVER) & echo $$! > $(CFDP_PYTHON_RECEIVER_PID)
+	sleep 1
+	./build/checksum_non_aligned_test
+	sleep 1
+	kill `cat $(CFDP_PYTHON_RECEIVER_PID)` && rm -f $(CFDP_PYTHON_RECEIVER_PID)
 
 test-send-small-file:
 	mkdir -p build
