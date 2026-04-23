@@ -10,6 +10,7 @@ GCC_TEST_COMMAND := gcc -Wall -O2 -g -pthread -Isrc -Idataview -Itest
 SOURCES := $(wildcard src/*.c)
 DATAVIEW_SOURCES := $(wildcard dataview/*.c)
 SEND_SMALL_FILE_TEST_SOURCES := $(wildcard test/test_send_small_file/*.c)
+STACK_OVERFLOW_TEST_SOURCES := $(wildcard test/test_stack_overflow_no_crash/*.c)
 RECEIVE_SMALL_FILE_TEST_SOURCES := $(wildcard test/test_receive_small_file/*.c)
 SEND_MANY_SMALL_FILES_TEST_SOURCES := $(wildcard test/test_send_many_small_files/*.c)
 RECEIVE_MANY_SMALL_FILES_TEST_SOURCES := $(wildcard test/test_receive_many_small_files/*.c)
@@ -62,6 +63,11 @@ clean:
 	rm -f test/files/.listing
 	rm -f test/files/listing_result.txt
 	rm -f .listing
+
+test-stack-overflow-no-crash:
+	mkdir -p build
+	$(GCC_TEST_COMMAND) -Itest/test_stack_overflow_no_crash -o build/stack_overflow_no_crash_test $(filter-out src/main.c, $(SOURCES)) $(STACK_OVERFLOW_TEST_SOURCES) $(DATAVIEW_SOURCES)
+	./build/stack_overflow_no_crash_test
 
 test-send-small-file:
 	mkdir -p build
