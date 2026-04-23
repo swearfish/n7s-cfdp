@@ -65,6 +65,18 @@ clean:
 	rm -f test/files/listing_result.txt
 	rm -f .listing
 
+test-libcfdp-static-lib: all
+	@test -f build/libcfdp.a || (echo "FAIL: build/libcfdp.a not produced by 'make all'"; exit 1)
+	@ar t build/libcfdp.a > /tmp/libcfdp_members.txt
+	@for obj in cfdp_core.o sender_machine.o receiver_machine.o transaction.o; do \
+	    if ! grep -q "^$$obj$$" /tmp/libcfdp_members.txt; then \
+	        echo "FAIL: $$obj missing from build/libcfdp.a"; \
+	        echo "archive contains:"; cat /tmp/libcfdp_members.txt; \
+	        exit 1; \
+	    fi; \
+	done
+	@echo "OK: build/libcfdp.a built and contains core objects ($$(wc -l </tmp/libcfdp_members.txt | tr -d ' ') total)"
+
 test-send-small-file:
 	mkdir -p build
 	mkdir -p test/test_send_small_file/target
